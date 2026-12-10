@@ -53,10 +53,10 @@ df_clean = df[new_cols]
 df_clean = df_clean.apply(pd.to_numeric, errors="ignore")
 
 
-# save path — write to project root (one level above scripts/)
+# save path — write to data/ in the project root (one level above scripts/)
 dir_path = os.path.dirname(os.path.realpath(__file__))
 project_root = os.path.abspath(os.path.join(dir_path, os.pardir))
-csv_path = os.path.join(project_root, "mojave_cleaned.csv")
+csv_path = os.path.join(project_root, "data", "mojave_cleaned.csv")
 df_clean.to_csv(csv_path, index=False)
 
 print(f"Cleaned table saved as {csv_path}")

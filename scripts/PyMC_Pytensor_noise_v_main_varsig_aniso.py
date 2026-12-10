@@ -10,48 +10,22 @@ Anisotropic model main code.
 - Runs MCMC sampling.
 - Produces visualization plots.
 """
-import multiprocessing
-import platform
-import subprocess
-
 import arviz as az
-import matplotlib.pyplot as plt
 import numpy as np
 import pymc as pm
-import pytensor
 import pytensor.tensor as pt
 import os
 
 from aniso_simulated_data_gen_v import regenerate_data
 from simulationImport import importCSV
-from matplotlib import colors as mcolors
+import machine_setup  # noqa: F401  Sets the PyTensor compiler (Prof. Seifert) and the macOS linker fix.
+from machine_setup import performance_core_count
+from aniso_plots import plot_posteriors, plot_sky_speeds
 
 
 # =============================================================================
 # Configuration  —  adjust these before each run
 # =============================================================================
-
-# -- PyTensor compiler --------------------------------------------------------
-# Prof. Seifert needs the code line below to run PyMC on his machine
-# Please just comment out instead of deleting it!
-pytensor.config.cxx = "/usr/bin/clang++"
-
-
-def _configure_macos_linker():
-    """Remove PyTensor's unsupported -ld64 linker flag on macOS 27+."""
-    if platform.system() != "Darwin" or int(platform.mac_ver()[0].split(".")[0]) < 27:
-        return
-    from pytensor.link.c.cmodule import GCC_compiler
-
-    original_compile_args = GCC_compiler.compile_args
-
-    def compile_args(march_flags=True):
-        return [flag for flag in original_compile_args(march_flags) if flag != "-ld64"]
-
-    GCC_compiler.compile_args = staticmethod(compile_args)
-
-
-_configure_macos_linker()
 
 # -- Dataset ------------------------------------------------------------------
 # Choose one:  "generated_sources.csv"  or  "mojave_cleaned_radec.csv"
@@ -69,23 +43,12 @@ STEP_FRAC = 0.25
 # -- Outlier filtering --------------------------------------------------------
 # Set True to remove the top 10% highest-velocity sources before sampling
 ENABLE_STRIP_TOP_10_PERCENT = False
-# To utilize all performance cores of my computer where applicable. Set CORES to be equal to an integer value if this section causes bugs
-
-
-def performance_core_count():
-    p = subprocess.run(
-        ["sysctl", "-n", "hw.perflevel0.physicalcpu"],
-        capture_output=True,
-        text=True,
-    )
-    return int(p.stdout) if p.returncode == 0 else multiprocessing.cpu_count()
-
 
 # -- MCMC sampler -------------------------------------------------------------
 DRAWS = 5000
 TUNE = 5000
 TARGET_ACCEPT = 0.97  # High value needed near steep kinematic-edge walls in the likelihood
-CORES = performance_core_count()
+CORES = performance_core_count()  # Set to an integer if core detection causes bugs.
 CHAINS = 4  # Can set higher to get more data; but unles CHAINS >> CORES it is generally most efficient to have CHAINS be a multiple of CORES
 INIT_METHOD = "jitter+adapt_diag"
 SIGNED_B0 = True  # Allow B0 to cross zero during sampling.
@@ -366,7 +329,7 @@ def main():
     # ---- Data loading -------------------------------------------------------
     if REGENERATE_DATA and DATASET == "generated_sources.csv":
         regenerate_data()
-    dataSource = os.path.join(project_root, DATASET)
+    dataSource = os.path.join(project_root, "data", DATASET)
 
     print(f"Running on PyMC v{pm.__version__}")
     if DATASET == "generated_sources.csv":
@@ -457,90 +420,8 @@ def main():
     print(summary_with_quartiles)
 
     # ---- Plots --------------------------------------------------------------
-
-    # Mollweide scatter plot of observed speeds vt by direction
-    try:
-        vt_obs_vals = vt_data_with_sigma[:, 0].astype(float)
-        nh = np.asarray(n_hats, dtype=float)
-
-        # Ensure arrays are aligned in length (defensive)
-        m = min(len(vt_obs_vals), nh.shape[0])
-        vt_obs_vals = vt_obs_vals[:m]
-        nh = nh[:m]
-
-        # Convert Cartesian (x,y,z) on unit sphere to sky coords for Mollweide
-        x, y, z = nh[:, 0], nh[:, 1], nh[:, 2]
-        lon = -np.arctan2(y, x)  # RA-style: flip sign for conventional sky orientation
-        lon = (lon + np.pi) % (2 * np.pi) - np.pi  # wrap to [-pi, pi]
-        lat = np.arcsin(np.clip(z, -1.0, 1.0))
-
-        # Plot only v > 1
-        mask_gt1 = np.asarray(vt_obs_vals) > 1.0
-        if np.any(mask_gt1):
-            lon_f = lon[mask_gt1]
-            lat_f = lat[mask_gt1]
-            vt_f = vt_obs_vals[mask_gt1]
-
-            vmin = float(np.nanmin(vt_f))
-            vmax = float(np.nanmax(vt_f))
-            if not np.isfinite(vmin) or not np.isfinite(vmax):
-                raise ValueError("Non-finite vt values for color scaling")
-            if vmin == vmax:
-                vmax = vmin + 1e-12
-            norm = mcolors.PowerNorm(gamma=1.0, vmin=vmin, vmax=vmax)
-
-            fig = plt.figure(figsize=(10, 5))
-            ax_mw = fig.add_subplot(111, projection="mollweide")
-            sc = ax_mw.scatter(
-                lon_f,
-                lat_f,
-                c=vt_f,
-                s=12,
-                cmap="viridis",
-                norm=norm,
-                alpha=0.9,
-                edgecolors="none",
-            )
-            ax_mw.grid(True, linestyle=":", alpha=0.6)
-            ax_mw.set_xticklabels([])
-            ax_mw.set_yticklabels([])
-            ax_mw.tick_params(labelbottom=False, labelleft=False)
-
-            ax_mw.set_title("Observed speeds by direction (Mollweide, v > 1)", pad=18)
-            cbar = fig.colorbar(
-                sc, ax=ax_mw, orientation="horizontal", pad=0.06, fraction=0.06
-            )
-            cbar.set_label("Observed speed v_t (v > 1)")
-            plt.show()
-            plt.close(fig)
-            print("Mollweide success")
-        else:
-            print("No velocities above 1 to plot; skipping Mollweide.")
-    except Exception as e:
-        print(f"Failed to produce Mollweide plot: {e}")
-
-    az.plot_pair(
-        trace,
-        var_names=physical_vars,
-        kind="kde",
-        divergences=True,
-        textsize=18,
-    )
-
-    try:
-        axes = az.plot_trace(
-            trace, var_names=physical_vars, combined=False, legend=True
-        )
-        plt.savefig(os.path.join(dir_path, "trace.png"), dpi=150, bbox_inches="tight")
-        plt.show()
-        plt.close()
-        az.plot_posterior(
-            trace, var_names=physical_vars, round_to=3, figsize=[8, 4], textsize=10
-        )
-        plt.show()
-        plt.close()
-    except Exception as e:
-        print(f"Plot saving failed: {e}")
+    plot_sky_speeds(vt_data_with_sigma, n_hats)
+    plot_posteriors(trace, physical_vars, os.path.join(project_root, "outputs", "trace.png"))
 
 
 if __name__ == "__main__":

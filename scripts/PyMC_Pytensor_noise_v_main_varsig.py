@@ -108,7 +108,7 @@ def main():
     dataset = "generated_sources.csv"
     # dataset = "mojave_cleaned_radec.csv"
 
-    dataSource = os.path.join(project_root, dataset)
+    dataSource = os.path.join(project_root, "data", dataset)
 
     print(f"Running on PyMC v{pm.__version__}")
     if dataset == "generated_sources.csv":
@@ -151,7 +151,7 @@ def main():
     )
 
     axes = az.plot_trace(trace, combined=False)
-    plt.savefig(os.path.join(dir_path, "trace_iso.png"), dpi=150, bbox_inches="tight")
+    plt.savefig(os.path.join(project_root, "outputs", "trace_iso.png"), dpi=150, bbox_inches="tight")
     plt.close()
 
     print(summary_with_quartiles)

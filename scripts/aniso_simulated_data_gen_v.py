@@ -29,10 +29,10 @@ def regenerate_data(
         np.random.seed(seed)
     print("N_SOURCES = ", N_SOURCES)
 
-    # Use the project root unless an output path is supplied.
+    # Use data/ in the project root unless an output path is supplied.
     project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
     OUTPUT_FILE = (
-        os.path.join(project_root, "generated_sources.csv")
+        os.path.join(project_root, "data", "generated_sources.csv")
         if output_file is None
         else os.fspath(output_file)
     )

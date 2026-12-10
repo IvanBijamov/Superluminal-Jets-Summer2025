@@ -35,8 +35,8 @@ def radecstringparse(radecstring):
 def main():
     
     # Import CSV values into dataframes.
-    radecfilepath = "../mojave_radec.csv" # in parent directory
-    datafilepath = "../mojave_cleaned.csv" # in parent directory
+    radecfilepath = "../data/mojave_radec.csv" # in data/ of the parent directory
+    datafilepath = "../data/mojave_cleaned.csv" # in data/ of the parent directory
     radecdata = pd.read_csv(radecfilepath, header=0)
     cleaneddata = pd.read_csv(datafilepath, header=0)
     
@@ -60,7 +60,7 @@ def main():
     newdata = pd.merge(cleaneddata,radecdata,how='left',on='B1950 Name')
 
     # Export to CSV file  
-    newdata.to_csv("../mojave_cleaned_radec.csv",index=False)
+    newdata.to_csv("../data/mojave_cleaned_radec.csv",index=False)
     
 
 if __name__ == "__main__":

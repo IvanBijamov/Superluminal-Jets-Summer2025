@@ -8,20 +8,13 @@
 /testing_script_archive/
 /scripts/mirror_mode_fig*.png
 generated_sources.csv
-scripts/generated_sources.csv
-scripts/mojave_cleaned.csv
-scripts/trace.png
-scripts/trace_iso.png
+/outputs/*
+!/outputs/.gitkeep
 
 # IDE / editor
 /.idea/
 /.spyproject/
 *.iml
-
-# MkDocs docs (kept locally, no longer tracked or deployed)
-/docs/
-/mkdocs.yml
-/site/
 
 # Tool caches
 /.pytype/

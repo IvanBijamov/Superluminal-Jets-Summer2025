@@ -6,10 +6,10 @@ follow each source's individual page, and extract the "R.A. and Dec.
 
 Usage:
     pip install requests beautifulsoup4
-    python mojave_radec_scraper.py
+    python scripts/mojave_radec_scraper.py   (from the repo root)
 
 Output:
-    mojave_radec.csv  (columns: B1950_Name, RA_Dec_J2000, Source_URL)
+    data/mojave_radec.csv  (columns: B1950_Name, RA_Dec_J2000, Source_URL)
     
 Written by Claude.AI at the behest of M. Seifert.  Caveat physicus. 
 """
@@ -119,7 +119,7 @@ def main():
         })
         time.sleep(0.5)  # be polite to the server
 
-    out_path = "mojave_radec.csv"
+    out_path = "data/mojave_radec.csv"
     with open(out_path, "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=["B1950_Name", "RA_Dec_J2000", "Source_URL"])
         writer.writeheader()
