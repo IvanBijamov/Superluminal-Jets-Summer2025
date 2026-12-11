@@ -1,16 +1,18 @@
 """
 Plots for the anisotropic model: Mollweide sky map of observed speeds, and pair, trace and posterior plots.
 
-Called from PyMC_Pytensor_noise_v_main_varsig_aniso.py. Each plot opens in a window (plt.show).
+Called from PyMC_Pytensor_noise_v_main_varsig_aniso.py. Each figure is saved as a PNG in out_dir.
 """
+import os
+
 import arviz as az
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib import colors as mcolors
 
 
-def plot_sky_speeds(vt_data_with_sigma, n_hats):
-    """Mollweide map of observed speeds above 1, by direction."""
+def plot_sky_speeds(vt_data_with_sigma, n_hats, out_dir):
+    """Mollweide map of observed speeds above 1, by direction, saved to out_dir/sky_speeds.png."""
     # Mollweide scatter plot of observed speeds vt by direction
     try:
         vt_obs_vals = vt_data_with_sigma[:, 0].astype(float)
@@ -64,7 +66,7 @@ def plot_sky_speeds(vt_data_with_sigma, n_hats):
                 sc, ax=ax_mw, orientation="horizontal", pad=0.06, fraction=0.06
             )
             cbar.set_label("Observed speed v_t (v > 1)")
-            plt.show()
+            plt.savefig(os.path.join(out_dir, "sky_speeds.png"), dpi=150, bbox_inches="tight")
             plt.close(fig)
             print("Mollweide success")
         else:
@@ -73,8 +75,8 @@ def plot_sky_speeds(vt_data_with_sigma, n_hats):
         print(f"Failed to produce Mollweide plot: {e}")
 
 
-def plot_posteriors(trace, physical_vars, trace_png):
-    """Pair, trace and posterior plots. The trace plot is saved to trace_png."""
+def plot_posteriors(trace, physical_vars, out_dir):
+    """Pair, trace and posterior plots, saved to out_dir as pair.png, trace.png and posterior.png."""
     az.plot_pair(
         trace,
         var_names=physical_vars,
@@ -82,18 +84,19 @@ def plot_posteriors(trace, physical_vars, trace_png):
         divergences=True,
         textsize=18,
     )
+    plt.savefig(os.path.join(out_dir, "pair.png"), dpi=150, bbox_inches="tight")
+    plt.close()
 
     try:
         axes = az.plot_trace(
             trace, var_names=physical_vars, combined=False, legend=True
         )
-        plt.savefig(trace_png, dpi=150, bbox_inches="tight")
-        plt.show()
+        plt.savefig(os.path.join(out_dir, "trace.png"), dpi=150, bbox_inches="tight")
         plt.close()
         az.plot_posterior(
             trace, var_names=physical_vars, round_to=3, figsize=[8, 4], textsize=10
         )
-        plt.show()
+        plt.savefig(os.path.join(out_dir, "posterior.png"), dpi=150, bbox_inches="tight")
         plt.close()
     except Exception as e:
         print(f"Plot saving failed: {e}")

@@ -45,8 +45,8 @@ STEP_FRAC = 0.25
 ENABLE_STRIP_TOP_10_PERCENT = False
 
 # -- MCMC sampler -------------------------------------------------------------
-DRAWS = 5000
-TUNE = 5000
+DRAWS = 1000
+TUNE = 1000
 TARGET_ACCEPT = 0.97  # High value needed near steep kinematic-edge walls in the likelihood
 CORES = performance_core_count()  # Set to an integer if core detection causes bugs.
 CHAINS = 4  # Can set higher to get more data; but unles CHAINS >> CORES it is generally most efficient to have CHAINS be a multiple of CORES
@@ -420,8 +420,9 @@ def main():
     print(summary_with_quartiles)
 
     # ---- Plots --------------------------------------------------------------
-    plot_sky_speeds(vt_data_with_sigma, n_hats)
-    plot_posteriors(trace, physical_vars, os.path.join(project_root, "outputs", "trace.png"))
+    out_dir = os.path.join(project_root, "outputs")
+    plot_sky_speeds(vt_data_with_sigma, n_hats, out_dir)
+    plot_posteriors(trace, physical_vars, out_dir)
 
 
 if __name__ == "__main__":
