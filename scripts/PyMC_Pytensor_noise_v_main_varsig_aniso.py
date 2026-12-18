@@ -29,8 +29,8 @@ from aniso_plots import plot_posteriors, plot_sky_speeds
 
 # -- Dataset ------------------------------------------------------------------
 # Choose one:  "generated_sources.csv"  or  "mojave_cleaned_radec.csv"
-# DATASET = "generated_sources.csv"
-DATASET = "mojave_cleaned_radec.csv"
+DATASET = "generated_sources.csv"
+# DATASET = "mojave_cleaned_radec.csv"
 
 # -- Likelihood ---------------------------------------------------------------
 # Integration half-width, in units of each source's sigma. Beyond ~8 sigma every
@@ -47,7 +47,9 @@ ENABLE_STRIP_TOP_10_PERCENT = False
 # -- MCMC sampler -------------------------------------------------------------
 DRAWS = 1000
 TUNE = 1000
-TARGET_ACCEPT = 0.97  # High value needed near steep kinematic-edge walls in the likelihood
+TARGET_ACCEPT = (
+    0.80  # High value needed near steep kinematic-edge walls in the likelihood
+)
 CORES = performance_core_count()  # Set to an integer if core detection causes bugs.
 CHAINS = 4  # Can set higher to get more data; but unles CHAINS >> CORES it is generally most efficient to have CHAINS be a multiple of CORES
 INIT_METHOD = "jitter+adapt_diag"
